@@ -1,57 +1,18 @@
-const fs = require('fs');
-const input = fs.readFileSync('../quest1.txt',{ encoding: 'utf8', flag: 'r' });
-const input2 = fs.readFileSync('../quest1_2.txt',{ encoding: 'utf8', flag: 'r' });
-const input3 = fs.readFileSync('../quest1_3.txt',{ encoding: 'utf8', flag: 'r' });
+const fs = require('fs')
+const [eventName, year, quest] = ['the_kingdom_of_algorithmia', 2024, 1]
+const filePath = `../../inputs/everybody_codes/${year}/${eventName}/quest${quest}`
+const [input1, input2, input3] = [1, 2, 3].map((partNo) => fs.readFileSync(`${filePath}_${partNo}.txt`, { encoding: 'utf8', flag: 'a+' }))
 
-// Part 1
-let lines = input.replaceAll('A','0').replaceAll('B','1').replaceAll('C','3').split('').map(Number).reduce((acc,curr)=>acc+curr,0)
 
-console.log(lines)
+const solve = (input, partNo) => {
+    const potions = { A: 0, B: 1, C: 3, D: 5 }
+    const join = { 0: 0, 1: 0, 2: 2, 3: 6 }
+    const jRegex = new RegExp(`(\\w{${partNo}})`, 'g')
 
-// Part 2
-let lines2 = input2.replaceAll('A','0').replaceAll('B','1').replaceAll('C','3').replaceAll('D','5').split('').map((x)=>x!=='x'? parseInt(x):x)
-
-let p2Potions = 0
-
-while(lines2.length>0){
-    let [p1,p2] = [lines2.shift(),lines2.shift()]
-
-    if(p1 !== 'x' && p2 !== 'x'){
-        p2Potions+=(p1+p2+2)
-    } else {
-        if(p1 !=='x'){
-            p2Potions+=p1
-        }
-        if(p2 !=='x'){
-            p2Potions+=p2
-        }
-    }
+    return input.match(jRegex).map((str) => str.split('').filter((y) => y !== 'x')).reduce((a, c) => {
+        return c.length === 0 ? a : a + c.reduce((p, n) => p + potions[n], 0) + join[c.length]
+    }, 0)
 }
-console.log(p2Potions)
-
-// Part 3
-let lines3 = input3.replaceAll('A','0').replaceAll('B','1').replaceAll('C','3').replaceAll('D','5').split('').map((x)=>x!=='x'? parseInt(x):x)
-
-let p3Potions = 0
-
-while(lines3.length>0){
-    let pArr = [p1,p2,p3] = [lines3.shift(),lines3.shift(),lines3.shift()]
-
-    if(p1 !== 'x' && p2 !== 'x' && p3 !== 'x'){
-        p3Potions+=(p1+p2+p3+6)
-    } else {
-        let xCount =  0
-        pArr.forEach((x)=>{
-            if(x !== 'x'){
-                p3Potions+=x
-            } else {
-                xCount++
-            }
-        })
-
-        if(xCount === 1){
-            p3Potions+=2
-        }
-    }
-}
-console.log(p3Potions)
+console.log(solve(input1, 1))
+console.log(solve(input2, 2))
+console.log(solve(input3, 3))
