@@ -1,110 +1,49 @@
-const fs = require('fs');
-const input = fs.readFileSync('../quest2.txt',{ encoding: 'utf8', flag: 'r' });
-const input2 = fs.readFileSync('../quest2_2.txt',{ encoding: 'utf8', flag: 'r' });
-const input3 = fs.readFileSync('../quest2_3.txt',{ encoding: 'utf8', flag: 'r' });
+const fs = require('fs')
+const [eventName, year, quest] = ['the_kingdom_of_algorithmia', 2024, 2]
+const filePath = `../../inputs/everybody_codes/${year}/${eventName}/quest${quest}`
+const [input1, input2, input3] = [1, 2, 3].map((partNo) => fs.readFileSync(`${filePath}_${partNo}.txt`, { encoding: 'utf8', flag: 'a+' }))
 
-// Part 1
-let lines = input.split(/[\r\n]+/)
+const solve = (input, partNo) => {
+    let [words, helmet] = input.replace('WORDS:', '').split(/[\r\n]{2}/g).map((x, i) => i === 0 ? x.split(',') : x)
 
-let words = lines[0].replace('WORDS:','').split(',')
-let helmet = lines[1]
+    if (partNo === 1) return words.reduce((a, word) => a + (helmet.matchAll(word).reduce((p, n) => p + 1, 0)), 0)
 
-let p1Count = 0
+    words = new Set(words.flatMap((w) => [w, w.split('').reverse().join('')]))
+    const rows = helmet.split(/[\r\n]+/g)
 
-words.forEach((word)=>{
-    const myRe = new RegExp(`${word}`, "g");
-    p1Count += helmet.match(myRe).length
-})
+    const findRunic = (text, words, wrap = false, ind, type = 'row') => {
 
-console.log(p1Count)
+        let tLen = text.length
+        if (wrap && type === 'row') text += text
 
-// Part 2
-let p2lines = input2.split(/[\r\n]+/)
-let words2 = [...new Set(p2lines[0].replace('WORDS:','').split(',').flatMap((x)=>[x,x.split('').reverse().join('')]))]
-let inscription2 = p2lines.slice(1)
-let p2Count = 0
+        return new Set(words.values().flatMap((word) => {
+            let result = new Set()
+            let regex = new RegExp(`(?=${word})`, 'g')
+            let len = word.length
 
-inscription2.forEach((line)=>{
-    let matchIndexes = new Set()
-    words2.forEach((word)=>{
-        const myRe = new RegExp(`((?=${word}))`, "gd");
-
-        let m1 = [...line.matchAll(myRe)]
-        
-        m1.forEach((x)=>{
-            let [s1,e1] = x.indices[0]
-
-            for(i=s1;i<s1+word.length;i++){
-                matchIndexes.add(i)
-            }
-        })
-    })
-
-    p2Count+=matchIndexes.size
-
-})
-
-console.log(p2Count)
-
-// Part 3
-let p3lines = input3.split(/[\r\n]+/)
-let words3 = [...new Set(p3lines[0].replace('WORDS:','').split(',').flatMap((x)=>[x,x.split('').reverse().join('')]))]
-let grid = p3lines.slice(1).map((x)=>x.split(''))
-let rows = p3lines.slice(1)
-let cols = grid[0].map((_, colIndex) => grid.map(row => row[colIndex])).map((x)=>x.join(''))
-let p3Seen = new Set()
-
-rows.forEach((line,lineind)=>{
-    words3.forEach((word)=>{
-        const myRe = new RegExp(`((?=${word}))`, "gd");
-
-        let m1 = [...line.matchAll(myRe)]
-        
-        m1.forEach((x)=>{
-            let [s1,e1] = x.indices[0]
-
-            for(i=s1;i<s1+word.length;i++){
-                p3Seen.add(`${lineind}-${i}`)
-            }
-        })
-
-        // Check wrap around
-        if(word.length>1){
-            let start = line.slice(0,word.length-1)
-            let startInds = start.split('').map((x,ix)=>ix)
-            let end = line.slice((-1*(word.length-1)))
-            let endInds = end.split('').map((x,ix)=>ix+(line.length-word.length+1))
-    
-            let wrap = end+start
-            let wrapInds = endInds.concat(startInds)
-    
-            let m2 = [...wrap.matchAll(myRe)]
-    
-            m2.forEach((x)=>{
-                let [s1,e1] = x.indices[0]
-    
-                for(i=s1;i<s1+word.length;i++){
-                    p3Seen.add(`${lineind}-${wrapInds[i]}`)
+            for (const match of text.matchAll(regex)) {
+                if (match.index >= tLen) break;
+                for (i = match.index; i < match.index + len; i++) {
+                    type === 'row' ? result.add(`${ind}_${i % tLen}`) : result.add(`${i % tLen}_${ind}`)
                 }
-            })
-        }
-    })
-})
-
-cols.forEach((line,lineind)=>{
-    words3.forEach((word)=>{
-        const myRe = new RegExp(`((?=${word}))`, "gd");
-
-        let m1 = [...line.matchAll(myRe)]
-        
-        m1.forEach((x)=>{
-            let [s1,e1] = x.indices[0]
-
-            for(i=s1;i<s1+word.length;i++){
-                p3Seen.add(`${i}-${lineind}`)
             }
-        })
-    })
-})
 
-console.log(p3Seen.size)
+            return result
+        }))
+
+    }
+
+    let rowRunic = new Set(rows.values().flatMap((r, rowInd) => findRunic(r, words, partNo === 3, rowInd)))
+
+    if (partNo === 2) return rowRunic.size
+
+    const cols = rows[0].split('').map((x, i) => rows.map((r) => r[i]).join(''))
+
+    let colRunic = new Set(cols.values().flatMap((c, colInd) => findRunic(c, words, true, colInd, 'col')))
+
+    return rowRunic.union(colRunic).size
+}
+
+console.log(solve(input1, 1))
+console.log(solve(input2, 2))
+console.log(solve(input3, 3))
